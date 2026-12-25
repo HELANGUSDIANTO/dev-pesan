@@ -1,6 +1,6 @@
 from gevent import monkey
 monkey.patch_all()
-from flask import Flask, render_template, request, jsonify, send_from_directory, session, make_response
+from flask import Flask, render_template, request, jsonify, send_from_directory, session, make_response, redirect
 from flask_socketio import SocketIO, send, emit
 import sqlite3
 import os
@@ -240,7 +240,7 @@ def service_worker():
 
 @app.route('/')
 def index():
-    return render_template('index.html', super_user=SUPER_USER)
+    return redirect('/admin-chat')
 
 # --- CONNECT ---
 @socketio.on('connect')
