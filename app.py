@@ -18,8 +18,8 @@ import secrets
 import time
 from urllib.parse import quote, urlsplit
 
-VAPID_PUBLIC_KEY = os.environ.get('VAPID_PUBLIC_KEY', 'BIJKX-JAV_Mj3za5n1mRg49mklm_h9-p2dDJm33IG88dndNK1VjAXtg-YhCmt0V4UorpH-qrmAl55F4pFFdqdXE').strip()
-VAPID_PRIVATE_KEY = os.environ.get('VAPID_PRIVATE_KEY', 'MBtG5klvp1uDHtN_M6Ebw0dJGg5668MUAnLKNFcu7x4').strip()
+VAPID_PUBLIC_KEY = os.environ.get('VAPID_PUBLIC_KEY', '').strip()
+VAPID_PRIVATE_KEY = os.environ.get('VAPID_PRIVATE_KEY', '').strip()
 VAPID_SUBJECT = os.environ.get('VAPID_SUBJECT', 'mailto:helangusdianto@gmail.com').strip()
 
 def valid_vapid_subject(subject):
@@ -43,7 +43,7 @@ VAPID_CLAIMS = {"sub": VAPID_SUBJECT}
 
 # Super user: satu-satunya akun yang melihat daftar percakapan, status online semua pengguna, last seen,
 # dan bisa chat pribadi dengan siapa saja. Pengguna biasa hanya bisa chat pribadi dengan super user.
-SUPER_USER = os.environ.get('SUPER_USER', 'toni').strip().lower()
+SUPER_USER = os.environ.get('SUPER_USER', '').strip().lower()
 CAN_VIEW_LAST_SEEN = {SUPER_USER}   # hanya toni yang boleh lihat last seen
 
 def norm(nama):
