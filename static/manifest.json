@@ -1,0 +1,16 @@
+{
+  "name": "No Signal.... ",
+  "short_name": "Notasi",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#D2691E",
+  "theme_color": "#D2691E",
+  "icons": [
+    {
+      "src": "/static/icon-192.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
+
