@@ -20,7 +20,7 @@ from urllib.parse import quote, urlsplit
 
 VAPID_PUBLIC_KEY = os.environ.get('VAPID_PUBLIC_KEY', '').strip()
 VAPID_PRIVATE_KEY = os.environ.get('VAPID_PRIVATE_KEY', '').strip()
-VAPID_SUBJECT = os.environ.get('VAPID_SUBJECT', 'mailto:helangusdianto@gmail.com').strip()
+VAPID_SUBJECT = os.environ.get('VAPID_SUBJECT', '').strip()
 
 def valid_vapid_subject(subject):
     if any(char.isspace() or char in '<>' for char in subject):
