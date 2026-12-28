@@ -310,12 +310,20 @@ def ambil_pesan(user_a, user_b, sebelum_id=None):
             WHERE nama_key = ? AND lawan_key = ?
         ), 0)
     """
-    params = [a, b, b, a, a, b]
+    kondisi_tersembunyi = """
+        NOT EXISTS (
+            SELECT 1
+            FROM pesan_disembunyikan
+            WHERE pesan_id = pesan.id AND nama_key = ?
+        )
+    """
+    params = [a, b, b, a, a, b, a]
 
     if sebelum_id:
         rows = conn.execute(
             f"""SELECT {PESAN_KOLOM} FROM pesan
-                WHERE {kondisi_pair} AND {kondisi_batas} AND id < ?
+                WHERE {kondisi_pair} AND {kondisi_batas}
+                  AND {kondisi_tersembunyi} AND id < ?
                 ORDER BY id DESC LIMIT ?""",
             params + [sebelum_id, JUMLAH_PER_HALAMAN + 1]
         ).fetchall()
@@ -323,6 +331,7 @@ def ambil_pesan(user_a, user_b, sebelum_id=None):
         rows = conn.execute(
             f"""SELECT {PESAN_KOLOM} FROM pesan
                 WHERE {kondisi_pair} AND {kondisi_batas}
+                  AND {kondisi_tersembunyi}
                 ORDER BY id DESC LIMIT ?""",
             params + [JUMLAH_PER_HALAMAN + 1]
         ).fetchall()
@@ -1357,14 +1366,32 @@ def handle_hapus_percakapan(data=None):
 
 # --- HAPUS PESAN ---
 @socketio.on('hapus_pesan')
-def handle_hapus_pesan(data):
-    pesan_id = data.get('id')
+def handle_hapus_pesan(data=None):
     nama = online_users.get(request.sid)
+    if not nama or not isinstance(data, dict):
+        return {'status': 'error', 'message': 'Sesi tidak valid'}
+    try:
+        pesan_id = int(data.get('id'))
+    except (TypeError, ValueError):
+        return {'status': 'error', 'message': 'ID pesan tidak valid'}
+    if isinstance(data.get('id'), bool) or pesan_id <= 0:
+        return {'status': 'error', 'message': 'ID pesan tidak valid'}
+
     conn = sqlite3.connect(DB_PATH)
-    row = conn.execute("SELECT pengirim, penerima FROM pesan WHERE id = ?", (pesan_id,)).fetchone()
+    row = conn.execute(
+        "SELECT pengirim, penerima, dihapus FROM pesan WHERE id = ?",
+        (pesan_id,)
+    ).fetchone()
     if not row or norm(row[0]) != norm(nama):
         conn.close()
-        return {'status': 'error'}
+        return {
+            'status': 'error',
+            'message': 'Kamu hanya dapat menghapus pesan milikmu sendiri.'
+        }
+    if row[2]:
+        conn.close()
+        return {'status': 'error', 'message': 'Pesan sudah dihapus'}
+
     conn.execute("DELETE FROM message_reactions WHERE pesan_id = ?", (pesan_id,))
     conn.execute("DELETE FROM saved_messages WHERE pesan_id = ?", (pesan_id,))
     conn.execute("DELETE FROM pesan_disembunyikan WHERE pesan_id = ?", (pesan_id,))
@@ -1393,9 +1420,12 @@ def handle_hapus_untuk_saya(data=None):
         (pesan_id,)
     ).fetchone()
 
-    if not row or norm(nama) not in {norm(row[0]), norm(row[1])}:
+    if not row or norm(nama) != norm(row[0]):
         conn.close()
-        return {'status': 'error', 'message': 'Pesan tidak ditemukan'}
+        return {
+            'status': 'error',
+            'message': 'Kamu hanya dapat menghapus pesan milikmu sendiri.'
+        }
 
     conn.execute(
         "INSERT OR IGNORE INTO pesan_disembunyikan (pesan_id, nama_key) VALUES (?, ?)",
