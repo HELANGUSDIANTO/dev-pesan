@@ -1134,7 +1134,10 @@ def handle_user_online(data=None):
     print(f"🟢 {nama} ONLINE ({'SUPER' if is_super_user(nama) else 'USER'})")
 
     if panggilan and panggilan['status'] == 'berdering' and panggilan['penerima_norm'] == key:
-        emit('call_incoming', {'dari': panggilan['penelpon']})
+        emit('call_incoming', {
+            'dari': panggilan['penelpon'],
+            'dari_key': panggilan['penelpon_norm'],
+        })
 
     if is_super_user(nama):
         for sid, nm in online_users.items():
@@ -1480,7 +1483,7 @@ def catat_hasil_push(endpoint, hasil):
     except Exception as e:
         print(f"Gagal mencatat hasil push: {e}")
 
-def kirim_push_ke_user(pengirim, penerima_key, isi, judul=None, tag=None):
+def kirim_push_ke_user(pengirim, penerima_key, isi, judul=None, tag=None, jenis=None):
     if not VAPID_PUSH_ENABLED:
         return
     p_norm = norm(penerima_key)
@@ -1504,12 +1507,13 @@ def kirim_push_ke_user(pengirim, penerima_key, isi, judul=None, tag=None):
                 data=json.dumps({
                     "title": judul or f"Pesan baru dari {pengirim}",
                     "body": isi if (judul or jumlah <= 1) else f"{jumlah} pesan baru · {isi}",
-                    "icon": "/static/icon-192.png",
+                    "icon": f"/profile-photo/{quote(s_norm)}" if jenis == "panggilan" else "/static/icon-192.png",
                     "badge": "/static/icon-192.png",
                     "tag": tag or f"chat-{s_norm}",
                     "unread": jumlah,
                     "url": url_tujuan,
                     "lawan": s_norm if p_norm == SUPER_USER else SUPER_USER,
+                    "jenis": jenis or "pesan",
                 }),
                 vapid_private_key=VAPID_PRIVATE_KEY,
                 vapid_claims=VAPID_CLAIMS
@@ -1579,10 +1583,9 @@ def handle_call_invite(data=None):
     }
     for sid in sids_untuk(penerima_norm):
         emit('call_incoming', {'dari': nama, 'dari_key': norm(nama)}, to=sid)
-    if not is_sedang_membuka_chat_dengan(penerima_norm, nama):
-        socketio.start_background_task(
-            kirim_push_ke_user, nama, penerima_norm, "Ketuk untuk menjawab",
-            f"Panggilan suara dari {nama}", f"call-{norm(nama)}")
+    socketio.start_background_task(
+        kirim_push_ke_user, nama, penerima_norm, "Ketuk untuk membuka panggilan",
+        f"Panggilan suara dari {nama}", f"call-{norm(nama)}", "panggilan")
     socketio.start_background_task(batas_dering, panggilan['id'])
     return {'status': 'ok'}
 
@@ -1594,7 +1597,10 @@ def handle_call_accept(data=None):
         return {'status': 'error'}
     p['status'] = 'aktif'
     p['penerima_sid'] = request.sid
+    waktu_diangkat = int(time.time() * 1000)
     emit('call_accepted', {}, to=p['penelpon_sid'])
+    for sid in (p['penelpon_sid'], p['penerima_sid']):
+        socketio.emit('call_connected', {'waktu_diangkat': waktu_diangkat}, to=sid)
     for sid in sids_untuk(p['penerima_norm']):
         if sid != request.sid:
             emit('call_taken', {}, to=sid)
