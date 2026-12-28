@@ -30,7 +30,12 @@ self.addEventListener('push', (event) => {
         // Satu notifikasi per pengirim: pesan baru menggantikan yang lama (tidak menumpuk)
         tag: data.tag || 'chat',
         renotify: true,
-        data: { url: data.url || '/', lawan: data.lawan || '' }
+        requireInteraction: data.jenis === 'panggilan',
+        data: {
+            url: data.url || '/',
+            lawan: data.lawan || '',
+            jenis: data.jenis || 'pesan'
+        }
     };
 
     event.waitUntil(

@@ -1496,6 +1496,8 @@ let peer = null;
 let localStream = null;
 let incomingCall = null;
 let callActive = false;
+let callTimerInterval = null;
+let callStartedAt = null;
 
 const loginScreen = $("loginScreen");
 const app = $("app");
@@ -2829,7 +2831,7 @@ async function startCall() {
     callActive = true;
     $("callModal").style.display = "flex";
     $("callName").textContent = currentConversationName;
-    $("callAvatar").textContent = initials(currentConversationName);
+    setAvatar($("callAvatar"), currentConversationName, currentLawan);
     $("callStatus").textContent = "Memanggil...";
     $("callActions").innerHTML =
         `<button class="call-reject" onclick="endCall()">✕</button>`;
@@ -2898,7 +2900,7 @@ socket.on("call_incoming", data => {
 
     $("callModal").style.display = "flex";
     $("callName").textContent = data.dari;
-    $("callAvatar").textContent = initials(data.dari);
+    setAvatar($("callAvatar"), data.dari, data.dari_key || data.dari);
     $("callStatus").textContent = "Panggilan suara masuk";
     $("callActions").innerHTML = `
         <button class="call-reject" onclick="rejectCall()">✕</button>
@@ -2922,6 +2924,21 @@ socket.on("call_accepted", async () => {
     socket.emit("call_signal", {
         description:offer
     });
+});
+
+socket.on("call_connected", data => {
+    if (callTimerInterval) clearInterval(callTimerInterval);
+    callStartedAt = Number(data.waktu_diangkat) || Date.now();
+
+    const perbaruiTimer = () => {
+        const durasi = Math.max(0, Math.floor((Date.now() - callStartedAt) / 1000));
+        const menit = String(Math.floor(durasi / 60)).padStart(2, "0");
+        const detik = String(durasi % 60).padStart(2, "0");
+        $("callStatus").textContent = `Terhubung · ${menit}:${detik}`;
+    };
+
+    perbaruiTimer();
+    callTimerInterval = setInterval(perbaruiTimer, 1000);
 });
 
 socket.on("call_signal", async data => {
@@ -2965,6 +2982,9 @@ socket.on("call_taken", closeCall);
 
 function closeCall() {
     callActive = false;
+    if (callTimerInterval) clearInterval(callTimerInterval);
+    callTimerInterval = null;
+    callStartedAt = null;
 
     $("callModal").style.display = "none";
 
