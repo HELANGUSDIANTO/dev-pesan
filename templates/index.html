@@ -1402,7 +1402,7 @@ body.dark .login-error {
     <button onclick="replySelected()">Balas</button>
     <button id="saveMessageButton" onclick="toggleSavedSelected()">Simpan pesan</button>
     <button id="editMenuButton" onclick="editSelected()">Edit</button>
-    <button onclick="deleteSelected()">Hapus</button>
+    <button id="deleteMessageButton" onclick="deleteSelected()">Hapus</button>
 </div>
 
 <div class="message-menu" id="conversationMenu">
@@ -1982,7 +1982,7 @@ function appendMessage(message, previousDate) {
     if (message.dihapus) {
         const deleted = document.createElement("div");
         deleted.className = "deleted";
-        deleted.textContent = "Pesan ini dihapus";
+        deleted.textContent = "Pesan ini sudah dihapus";
         bubble.appendChild(deleted);
     } else if (message.tipe === "gambar") {
         const img = document.createElement("img");
@@ -2566,6 +2566,10 @@ function openMessageMenu(event, row, message) {
         !message.dihapus
             ? "block"
             : "none";
+    $("deleteMessageButton").style.display =
+        norm(message.pengirim) === norm(myName) && !message.dihapus
+            ? "block"
+            : "none";
     $("saveMessageButton").textContent =
         message.disimpan ? "Hapus dari tersimpan" : "Simpan pesan";
     $("saveMessageButton").style.display = message.dihapus ? "none" : "block";
@@ -2651,9 +2655,9 @@ function deleteSelected() {
     const pesanId = selectedMessage.id;
     $("messageMenu").style.display = "none";
 
-    socket.emit("hapus_untuk_saya", {id: pesanId}, response => {
+    socket.emit("hapus_pesan", {id: pesanId}, response => {
         if (!response || response.status !== "ok") {
-            alert(response?.message || "Pesan gagal disembunyikan.");
+            alert(response?.message || "Pesan gagal dihapus.");
         }
     });
 }
